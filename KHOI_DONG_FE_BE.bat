@@ -71,7 +71,11 @@ title PHANCONG - Backend
 cd /d "%BE_DIR%"
 if errorlevel 1 goto failed
 echo === BACKEND ===
-if exist "node_modules\.bin\nodemon.cmd" goto start_be
+if not exist "node_modules\.bin\nodemon.cmd" goto install_be
+node -e "require.resolve('web-push')" >nul 2>&1
+if not errorlevel 1 goto start_be
+
+:install_be
 call :install_dependencies
 if errorlevel 1 goto failed
 

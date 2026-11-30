@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -37,13 +38,14 @@ import {
   deleteUser,
   getAllWorkers,
 } from '../apis';
-import { ROLE_LABELS, ROLE_DESCRIPTIONS, ASSIGNABLE_ROLES } from '../../utils/permissions';
+import { ROLE_LABELS, ROLE_DESCRIPTIONS, ASSIGNABLE_ROLES, getAssignableRolesForUser, canManageAccount } from '../../utils/permissions';
 import { useToast } from '../../context/ToastContext';
 import PageLayout from '../common/PageLayout';
 import PageHeader from '../common/PageHeader';
 import FilterPanel from '../common/FilterPanel';
 
 const roleColor = {
+  super_admin: 'error',
   admin: 'error',
   giam_sat: 'warning',
   ktv: 'info',
@@ -53,6 +55,8 @@ const roleColor = {
 };
 
 const UserManagement = () => {
+  const { user: actor } = useAuth();
+  const assignableRoles = getAssignableRolesForUser(actor);
   const theme = useTheme();
   const toast = useToast();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -133,6 +137,7 @@ const UserManagement = () => {
   };
 
   const openEdit = async (user) => {
+    if (!canManageAccount(actor, user)) return;
     setEditingUser(user);
     setForm({
       username: user.username,
@@ -182,6 +187,7 @@ const UserManagement = () => {
   };
 
   const handleToggleActive = async (user) => {
+    if (!canManageAccount(actor, user)) return;
     try {
       await updateUser(user._id, { isActive: !user.isActive });
       toast.success(user.isActive ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản');
@@ -192,6 +198,7 @@ const UserManagement = () => {
   };
 
   const handleQuickRole = async (user, role) => {
+    if (!canManageAccount(actor, user)) return;
     if (user.role === role) return;
     if (role === 'giam_sat') {
       toast.error('Giám sát phải liên kết thợ TT. Hãy mở form sửa tài khoản.');
@@ -208,6 +215,7 @@ const UserManagement = () => {
   };
 
   const handleDelete = async (id) => {
+    if (!canManageAccount(actor, users.find((user) => user._id === id))) return;
     if (!window.confirm('Xóa tài khoản này?')) return;
     try {
       await deleteUser(id);
@@ -238,7 +246,7 @@ const UserManagement = () => {
             control={
               <Switch
                 checked={user.isActive !== false}
-                onChange={() => handleToggleActive(user)}
+                disabled={!canManageAccount(actor, user)} onChange={() => handleToggleActive(user)}
                 color="success"
               />
             }
@@ -246,21 +254,21 @@ const UserManagement = () => {
           />
 
           <Stack direction="row" spacing={1} flexWrap="wrap">
-            {ASSIGNABLE_ROLES.map((role) => (
+            {assignableRoles.map((role) => (
               <Chip
                 key={role}
                 size="small"
                 variant={user.role === role ? 'filled' : 'outlined'}
                 label={ROLE_LABELS[role]}
-                onClick={() => handleQuickRole(user, role)}
+                disabled={!canManageAccount(actor, user)} onClick={() => handleQuickRole(user, role)}
                 sx={{ cursor: 'pointer' }}
               />
             ))}
           </Stack>
 
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button size="small" startIcon={<Edit />} onClick={() => openEdit(user)}>Sửa</Button>
-            <Button size="small" color="error" startIcon={<Delete />} onClick={() => handleDelete(user._id)}>Xóa</Button>
+            <Button size="small" startIcon={<Edit />} disabled={!canManageAccount(actor, user)} onClick={() => openEdit(user)}>Sửa</Button>
+            <Button size="small" color="error" startIcon={<Delete />} disabled={!canManageAccount(actor, user)} onClick={() => handleDelete(user._id)}>Xóa</Button>
           </Box>
         </Stack>
       </CardContent>
@@ -347,13 +355,13 @@ const UserManagement = () => {
                       icon={user.isActive !== false ? <LockOpen /> : <Lock />}
                       label={user.isActive !== false ? 'Hoạt động' : 'Khóa'}
                       color={user.isActive !== false ? 'success' : 'default'}
-                      onClick={() => handleToggleActive(user)}
+                      disabled={!canManageAccount(actor, user)} onClick={() => handleToggleActive(user)}
                       sx={{ cursor: 'pointer' }}
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <IconButton size="small" onClick={() => openEdit(user)}><Edit /></IconButton>
-                    <IconButton size="small" color="error" onClick={() => handleDelete(user._id)}><Delete /></IconButton>
+                    <IconButton size="small" disabled={!canManageAccount(actor, user)} onClick={() => openEdit(user)}><Edit /></IconButton>
+                    <IconButton size="small" color="error" disabled={!canManageAccount(actor, user)} onClick={() => handleDelete(user._id)}><Delete /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -394,7 +402,7 @@ const UserManagement = () => {
               }}
               fullWidth
             >
-              {ASSIGNABLE_ROLES.map((role) => (
+              {assignableRoles.map((role) => (
                 <MenuItem key={role} value={role}>{ROLE_LABELS[role]}</MenuItem>
               ))}
             </TextField>

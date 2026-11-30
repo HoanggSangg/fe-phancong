@@ -34,6 +34,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import AdminNotificationCenter from '../common/AdminNotificationCenter';
 import {
   ROLE_LABELS,
   getAdminNavGroupsForUser,
@@ -93,6 +94,7 @@ const AdminSidebarContent = ({ onNavigate, selectedPath }) => {
               Chỉ dành cho Admin
             </Typography>
           </Box>
+          <AdminNotificationCenter sx={{ color: '#e2e8f0', ml: 'auto' }} />
         </Box>
         {user && (
           <Box
@@ -314,6 +316,7 @@ const AdminLayout = () => {
               <Typography fontWeight={700} sx={{ flex: 1 }}>
                 Khu vực quản trị
               </Typography>
+              <AdminNotificationCenter />
             </Toolbar>
           </AppBar>
         )}

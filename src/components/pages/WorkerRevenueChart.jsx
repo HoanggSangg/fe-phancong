@@ -32,7 +32,7 @@ import {
 } from '../apis/index';
 import { formatMoney } from '../../utils/dateFilters';
 import { getRevenueBaseLabel, normalizeRevenueBase } from '../../utils/revenueHelpers';
-import { ROLES } from '../../utils/permissions';
+import { isAdmin } from '../../utils/permissions';
 import { useAuth } from '../../context/AuthContext';
 import usePeriodFilter from '../../hooks/usePeriodFilter';
 import PeriodFilterToolbar from '../common/PeriodFilterToolbar';
@@ -238,7 +238,7 @@ const RevenueBarChart = ({ chartData, fullscreen = false, height = 400, onWorker
 const WorkerRevenueChart = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canOpenRepairHistory = user?.role === ROLES.ADMIN;
+  const canOpenRepairHistory = isAdmin(user);
   const theme = useTheme();
   const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
   const isSmUp = useMediaQuery(theme.breakpoints.up('sm'));

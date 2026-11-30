@@ -1,3 +1,4 @@
+import { isAdmin } from '../../utils/permissions';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Accordion,
@@ -82,7 +83,7 @@ const AccountPermissionsPage = () => {
   const filteredUsers = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return users.filter((user) => {
-      if (user.role === 'admin') return false;
+      if (isAdmin(user)) return false;
       if (!keyword) return true;
       return (
         user.fullName?.toLowerCase().includes(keyword)

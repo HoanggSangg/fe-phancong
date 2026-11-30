@@ -1,4 +1,5 @@
 export const ROLES = {
+  SUPER_ADMIN: 'super_admin',
   ADMIN: 'admin',
   GIAM_SAT: 'giam_sat',
   KTV: 'ktv',
@@ -8,6 +9,7 @@ export const ROLES = {
 };
 
 export const ROLE_LABELS = {
+  super_admin: 'Super Admin',
   admin: 'Admin',
   giam_sat: 'Giám sát',
   ktv: 'KTV',
@@ -17,6 +19,7 @@ export const ROLE_LABELS = {
 };
 
 export const ROLE_DESCRIPTIONS = {
+  super_admin: 'Toàn quyền hệ thống, quản lý tài khoản Admin và Super Admin',
   admin: 'Toàn quyền: quản lý xe, thợ, báo cáo, địa điểm, giám sát và tài khoản',
   giam_sat: 'Quản lý xe, phân công thợ, xem báo cáo như trước. Chi tiết công việc, lịch sử sửa chữa và thợ rảnh xem toàn bộ dữ liệu trong tổ (TT)',
   ktv: 'Chỉ xem xe, công việc và lịch sử sửa chữa của chính mình',
@@ -26,7 +29,7 @@ export const ROLE_DESCRIPTIONS = {
 };
 
 /** Role dùng trong form tạo/sửa tài khoản */
-export const ASSIGNABLE_ROLES = ['admin', 'giam_sat', 'ktv', 'lai_xe', 'kho', 'cvdv'];
+export const ASSIGNABLE_ROLES = ['super_admin', 'admin', 'giam_sat', 'ktv', 'lai_xe', 'kho', 'cvdv'];
 
 /** Role xem/hành xử như KTV (lọc xe của mình khi liên kết thợ) */
 export const KTV_LIKE_ROLES = ['ktv', 'lai_xe', 'kho'];
@@ -247,23 +250,27 @@ export const NAV_GROUPS = [...new Set(PERMISSION_CATALOG.map((item) => item.grou
 }));
 
 /** Khu vực quản trị /admin — chỉ admin. ManageCars và app phân công không đổi. */
-export const canAccessAdminArea = (user) => user?.role === ROLES.ADMIN;
+export const isSuperAdmin = (u) => (typeof u === 'object' ? u?.role : u) === ROLES.SUPER_ADMIN;
+export const isAdmin = (u) => [ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(typeof u === 'object' ? u?.role : u);
+export const canManageAccount = (actor, target) => Boolean(actor) && (isSuperAdmin(actor) || !isAdmin(target));
+export const getAssignableRolesForUser = (actor) => ASSIGNABLE_ROLES.filter((role) => isSuperAdmin(actor) || !isAdmin(role));
+export const canAccessAdminArea = (user) => isAdmin(user);
 
 export const getDefaultPermissionsForRole = (role) =>
-  PERMISSION_CATALOG.filter((item) => item.defaultRoles.includes(role)).map((item) => item.key);
+  isAdmin(role) ? PERMISSION_KEYS : PERMISSION_CATALOG.filter((item) => item.defaultRoles.includes(role)).map((item) => item.key);
 
 export const usesCustomPermissions = (user) => Array.isArray(user?.permissions) && user.permissions.length > 0;
 
 export const getEffectivePermissions = (user) => {
   if (!user) return [];
-  if (user.role === ROLES.ADMIN) return PERMISSION_KEYS;
+  if (isAdmin(user)) return PERMISSION_KEYS;
   if (usesCustomPermissions(user)) return user.permissions;
   return getDefaultPermissionsForRole(user.role);
 };
 
 export const hasPermission = (user, permissionKey) => {
   if (!user) return false;
-  if (user.role === ROLES.ADMIN) return true;
+  if (isAdmin(user)) return true;
   return getEffectivePermissions(user).includes(permissionKey);
 };
 
@@ -358,7 +365,7 @@ export const isGiamSatLike = (roleOrUser) => {
 
 export const canManageCars = (roleOrUser) => {
   if (typeof roleOrUser === 'object') return hasPermission(roleOrUser, 'cars.manage');
-  return ['admin', 'giam_sat', 'ktv', 'lai_xe', 'kho', 'cvdv'].includes(roleOrUser);
+  return ['super_admin', 'admin', 'giam_sat', 'ktv', 'lai_xe', 'kho', 'cvdv'].includes(roleOrUser);
 };
 
 export const canEditManagedCars = (user) =>
@@ -366,16 +373,16 @@ export const canEditManagedCars = (user) =>
 
 export const canDeleteCars = (roleOrUser) => {
   if (typeof roleOrUser === 'object') return hasPermission(roleOrUser, 'cars.delete');
-  return roleOrUser === ROLES.ADMIN;
+  return isAdmin(roleOrUser);
 };
 
 export const canHearOperationVoice = (roleOrUser) => {
   if (typeof roleOrUser === 'object') return hasPermission(roleOrUser, 'cars.voice');
-  return ['admin', 'giam_sat', 'cvdv'].includes(roleOrUser);
+  return ['super_admin', 'admin', 'giam_sat', 'cvdv'].includes(roleOrUser);
 };
 
 export const canPollOperationLogs = (user) => {
   if (!user) return false;
-  if (user.role === ROLES.ADMIN || isGiamSatLike(user)) return true;
+  if (isAdmin(user) || isGiamSatLike(user)) return true;
   return hasPermission(user, 'system.audit-logs');
 };

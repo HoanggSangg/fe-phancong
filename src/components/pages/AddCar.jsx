@@ -425,6 +425,10 @@ const AddCar = ({ onSuccess }) => {
       return;
     }
 
+    if (!formData.supervisor?._id || !formData.location?._id) {
+      toast.error('Vui lòng chọn đầy đủ giám sát và địa điểm');
+      return;
+    }
     const carToCreate = {
       plateNumber: formData.plateNumber || ctx.plateNumber,
       supervisor: formData.supervisor?._id || null,
@@ -754,7 +758,7 @@ const AddCar = ({ onSuccess }) => {
               setFormData((prev) => ({ ...prev, supervisor: value }))
             }
             renderInput={(params) => (
-              <TextField {...params} label="Giám sát" helperText="Chọn giám sát viên" />
+              <TextField {...params} required label="Giám sát" helperText="Chọn giám sát viên" />
             )}
           />
 
@@ -767,7 +771,7 @@ const AddCar = ({ onSuccess }) => {
               setFormData((prev) => ({ ...prev, location: value }))
             }
             renderInput={(params) => (
-              <TextField {...params} label="Địa điểm" helperText="Chọn địa điểm nhận xe" />
+              <TextField {...params} required label="Địa điểm" helperText="Chọn địa điểm nhận xe" />
             )}
           />
         </Box>

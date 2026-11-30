@@ -9,6 +9,7 @@ import RegisterPage from './components/pages/RegisterPage';
 import MaintenanceGate from './components/common/MaintenanceGate';
 import MaintenanceNoticeListener from './components/common/MaintenanceNoticeListener';
 import SystemUpdateListener from './components/common/SystemUpdateListener';
+import AdminAssignmentNotificationListener from './components/common/AdminAssignmentNotificationListener';
 import {
   hasPermission,
   getFirstAllowedPath,
@@ -217,6 +218,7 @@ function App() {
       <Router>
         <MaintenanceGate>
           <SystemUpdateListener />
+          <AdminAssignmentNotificationListener />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

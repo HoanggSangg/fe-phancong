@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { getMe, login as loginApi, register as registerApi } from '../components/apis';
 import { connectSocket, disconnectSocket } from '../config/socket';
+import { clearAdminWebPush } from '../utils/adminWebPush';
 
 const AuthContext = createContext(null);
 
@@ -108,6 +109,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = () => {
+    clearAdminWebPush().catch(() => {});
     disconnectSocket();
     clearAuthStorage();
     setUser(null);
@@ -127,7 +129,7 @@ export const AuthProvider = ({ children }) => {
     }
     return undefined;
     // Chỉ reconnect khi đổi user id / loading — tránh connect lại mỗi lần getMe cập nhật object
-  }, [loading, user?.id]);
+  }, [loading, user?._id, user?.id]);
 
   const value = useMemo(
     () => ({

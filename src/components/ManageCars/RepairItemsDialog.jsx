@@ -708,6 +708,11 @@ const RepairItemsDialog = ({
             )}
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Ngày thêm xe vào phần mềm: {repairCar?.createdAt
+              ? `${new Date(repairCar.createdAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false })} ${new Date(repairCar.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
+              : 'Chưa có dữ liệu'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {isMobile ? 'Mỗi thẻ gồm thông tin hạng mục và phân công thợ' : 'Mỗi hàng: thông tin hạng mục + phân công thợ trên cùng một dòng'}
           </Typography>
         </Box>
