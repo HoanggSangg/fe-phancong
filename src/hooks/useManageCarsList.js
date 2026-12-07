@@ -14,6 +14,7 @@ const useManageCarsList = (user, {
   selectedLocation = 'all',
   tableSupervisor = '',
   searchPlate = '',
+  carId = '',
 }) => {
   const isKtvUser = isKtv(user);
 
@@ -26,6 +27,7 @@ const useManageCarsList = (user, {
     location: selectedLocation,
     supervisor: tableSupervisor || undefined,
     plateNumber: searchPlate || undefined,
+    carId: carId || undefined,
     mine: isKtvUser ? '1' : undefined,
   };
 

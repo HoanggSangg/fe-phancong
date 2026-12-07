@@ -34,6 +34,7 @@ import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
 import { extractSoChungTu, isValidSoChungTu } from '../../utils/uploadUrl';
 import { filterQuoteChiTiet, sanitizeBaoGiaPayload } from '../../utils/externalQuoteItems';
 import { ACCESS_HINT } from '../../constants/accessUrls';
+import { openManageCarsForCar } from '../../utils/carListHelpers';
 
 const ADD_CAR_SCANNER_ID = 'add-car-qr-reader';
 
@@ -469,9 +470,15 @@ const AddCar = ({ onSuccess }) => {
       onSuccess && onSuccess();
       navigate('/cars/manage');
     } catch (error) {
-      const errorMsg =
-        error.response?.data?.message || 'Đã xảy ra lỗi khi thêm xe';
-      toast.error(errorMsg);
+      const { status, data } = error.response || {};
+      if (status === 409 && data?.car?._id
+        && ['DUPLICATE_RO', 'DUPLICATE_PLATE'].includes(data.code)) {
+        toast.warning(data.message);
+        setHasUnsavedChanges(false, 'add-car');
+        openManageCarsForCar(navigate, data.car);
+        return;
+      }
+      toast.error(data?.message || 'Đã xảy ra lỗi khi thêm xe');
     }
   };
 

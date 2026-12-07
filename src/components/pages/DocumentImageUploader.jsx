@@ -30,19 +30,19 @@ import { LAYOUT } from '../../constants/layout';
 import {
   IMAGE_KIND_CAR,
   IMAGE_KIND_PARTS,
+  VIDEO_EXT,
   buildDocKey,
   deleteDocumentFile,
   downloadDocumentFile,
   fetchDocumentImageBlob,
   getDocumentFileUrl,
   getDocumentFiles,
-  getPublicDocumentFileUrl,
+  isVideoName,
   uploadDocumentFile,
 } from '../../utils/documentImageApi';
 import { sanitizeUploadFileName, withSafeUploadFileName } from '../../utils/documentImageFileName';
 
 const IMAGE_EXT = ['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'gif', 'bmp', 'webp'];
-const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'webm', '3gp', '3gpp'];
 const ALLOWED_EXT = [...IMAGE_EXT, ...VIDEO_EXT];
 const MAX_UPLOAD = 200 * 1024 * 1024;
 const COMPRESS_THRESHOLD = 800 * 1024;
@@ -53,10 +53,12 @@ const extOf = (name = '') => {
 };
 
 const isImageName = (name) => IMAGE_EXT.includes(extOf(name));
-const isVideoName = (name) => VIDEO_EXT.includes(extOf(name));
 const isAllowedFile = (file) => {
   const ext = extOf(file.name);
-  return ALLOWED_EXT.includes(ext) || /^(image|video)\//.test(file.type || '');
+  if ((file.type || '').startsWith('video/')) {
+    return isVideoName(file.name) || (!ext && VIDEO_EXT.includes(mimeToExt[file.type]));
+  }
+  return ALLOWED_EXT.includes(ext) || /^image\//.test(file.type || '');
 };
 
 const fmtSize = (bytes = 0) => {
@@ -214,7 +216,9 @@ const DocumentImageUploader = ({
           return;
         }
 
-        let safeFile = withSafeUploadFileName(file);
+        let safeFile = !extOf(file.name) && (file.type || '').startsWith('video/')
+          ? renameWithTimestamp(file)
+          : withSafeUploadFileName(file);
         let safeName = safeFile.name;
         if (usedNames.has(safeName)) {
           const ext = extOf(safeName) || 'jpg';
@@ -323,7 +327,7 @@ const DocumentImageUploader = ({
       return;
     }
 
-    const conflicts = queue.filter((item) => files.includes(item.name));
+    const conflicts = queue.filter((item) => !isVideoName(item.name) && files.includes(item.name));
     if (conflicts.length) {
       const ok = window.confirm(
         `Có ${conflicts.length} file trùng tên với file đã có (vd: "${conflicts[0].name}").\n\nTải lên sẽ GHI ĐÈ file cũ. Tiếp tục?`,
@@ -372,7 +376,9 @@ const DocumentImageUploader = ({
         failCount += 1;
         settledBytes += item.size;
         const message =
-          error?.response?.data?.message || error?.message || `HTTP ${error?.response?.status || ''}`.trim();
+          error?.response?.data?.message || (error?.code === 'ERR_NETWORK'
+            ? 'Kết nối tải tệp bị ngắt. Hãy tải lại danh sách trước khi thử lại.'
+            : error?.message || `HTTP ${error?.response?.status || ''}`.trim());
         setPending((prev) =>
           prev.map((row) =>
             row.id === item.id ? { ...row, status: 'error', error: message, progress: 0 } : row,
@@ -387,7 +393,7 @@ const DocumentImageUploader = ({
     await loadFiles();
 
     if (failCount === 0) {
-      toast.success(`Đã tải lên ${queue.length} ${kindLabel}.`);
+      toast.success(`Đã tải lên ${queue.length} tệp.`);
       clearPending();
       setOverallProgress(0);
     } else {
@@ -415,20 +421,20 @@ const DocumentImageUploader = ({
 
   const handleDelete = async (item, event) => {
     event?.stopPropagation?.();
-    const publicUrl = getPublicDocumentFileUrl(doc, item.name);
+    const fileLabel = item.isVideo ? 'video' : kindLabel;
     const ok = window.confirm(
-      `Xóa ${kindLabel} này?\n\n${item.name}\n${publicUrl}`,
+      `Xóa ${fileLabel} này?\n\n${item.name}`,
     );
     if (!ok) return;
 
     setDeletingName(item.name);
     try {
       await deleteDocumentFile(doc, item.name);
-      toast.success('Đã xóa ảnh.');
+      toast.success(`Đã xóa ${fileLabel}.`);
       if (preview?.name === item.name) setPreview(null);
       await loadFiles();
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'Không xóa được ảnh.');
+      toast.error(error?.response?.data?.message || `Không xóa được ${fileLabel}.`);
     } finally {
       setDeletingName('');
     }
@@ -439,7 +445,6 @@ const DocumentImageUploader = ({
       files.map((name) => ({
         name,
         url: blobUrls[name] || getDocumentFileUrl(doc, name),
-        publicUrl: getPublicDocumentFileUrl(doc, name),
         isImage: isImageName(name),
         isVideo: isVideoName(name),
       })),

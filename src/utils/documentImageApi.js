@@ -2,8 +2,8 @@ import { api, API_BASE, getStoredToken } from '../components/apis/axios';
 
 export const IMAGE_KIND_CAR = 'car';
 export const IMAGE_KIND_PARTS = 'parts';
-
-export const PUBLIC_IMAGE_HOST = 'http://api2026.otobathanh.vn/';
+export const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'webm', '3gp', '3gpp'];
+export const isVideoName = (name) => VIDEO_EXT.includes(/\.([^.]+)$/.exec(name)?.[1].toLowerCase());
 
 /** Ảnh xe: TT... — Ảnh phụ tùng: hpt/TT... */
 export const buildDocKey = (soChungTu, kind = IMAGE_KIND_CAR) => {
@@ -24,15 +24,21 @@ export const getDocumentFiles = async (soChungTu) => {
 };
 
 export const uploadDocumentFile = (soChungTu, file, onProgress) => {
-  const formData = new FormData();
-  formData.append('file', file, file.name);
+  const isVideo = isVideoName(file.name);
+  let body = file;
+  if (!isVideo) {
+    body = new FormData();
+    body.append('file', file, file.name);
+  }
 
   const params = new URLSearchParams({
     soChungTu: String(soChungTu || '').trim(),
   });
   if (file?.name) params.set('fileName', String(file.name).trim());
 
-  return api.post(`/document-images/upload?${params.toString()}`, formData, {
+  const endpoint = isVideo ? 'videos' : 'upload';
+  return api.post(`/document-images/${endpoint}?${params.toString()}`, body, {
+    headers: isVideo ? { 'Content-Type': 'application/octet-stream' } : undefined,
     timeout: 0,
     skipAuthRedirect: true,
     onUploadProgress: (event) => {
@@ -54,17 +60,6 @@ export const deleteDocumentFile = async (soChungTu, fileName) => {
     params: { soChungTu, fileName },
   });
   return data;
-};
-
-/** URL public HTTP trên api2026 (dùng cho xóa / tham chiếu hệ thống cũ). */
-export const getPublicDocumentFileUrl = (soChungTu, fileName) => {
-  const docPath = String(soChungTu || '')
-    .trim()
-    .split('/')
-    .filter(Boolean)
-    .map((part) => encodeURIComponent(part))
-    .join('/');
-  return `${PUBLIC_IMAGE_HOST.replace(/\/?$/, '/')}Uploads/${docPath}/${encodeURIComponent(fileName)}`;
 };
 
 /** URL xem qua API HTTPS (tránh mixed-content). */

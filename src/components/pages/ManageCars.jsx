@@ -101,6 +101,7 @@ const ManageCars = () => {
   const [tableSupervisor, setTableSupervisor] = useState('');
   const [pageFullscreen, setPageFullscreen] = useState(false);
   const [highlightCarId, setHighlightCarId] = useState('');
+  const [focusedCarId, setFocusedCarId] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersRequested, setFiltersRequested] = useState(false);
   const openCarHandledRef = useRef(false);
@@ -113,6 +114,7 @@ const ManageCars = () => {
     selectedLocation,
     tableSupervisor,
     searchPlate,
+    carId: focusedCarId,
   });
 
   const pageVisible = usePageVisible();
@@ -220,6 +222,7 @@ const ManageCars = () => {
   };
 
   const handleStatusFilterChange = (value) => {
+    setFocusedCarId('');
     setStatusFilter(value);
     setPage(1);
     if (value === 'delivered') {
@@ -228,26 +231,31 @@ const ManageCars = () => {
   };
 
   const handleFilterMonthChange = (month) => {
+    setFocusedCarId('');
     setFilterMonth(month);
     setPage(1);
   };
 
   const handleLocationChange = (locationId) => {
+    setFocusedCarId('');
     setSelectedLocation(locationId);
     setPage(1);
   };
 
   const handleTableSupervisorChange = (supervisorId) => {
+    setFocusedCarId('');
     setTableSupervisor(supervisorId);
     setPage(1);
   };
 
   const handleFilterDateChange = (date) => {
+    setFocusedCarId('');
     setFilterDate(date);
     setPage(1);
   };
 
   const handleClearFilterDate = () => {
+    setFocusedCarId('');
     setFilterDate(null);
     setPage(1);
   };
@@ -286,6 +294,8 @@ const ManageCars = () => {
       setSelectedLocation(locationId ? String(locationId) : 'all');
       setFilterDate(null);
       setStatusFilter('all');
+      setTableSupervisor('');
+      setFocusedCarId(String(matchedCar._id));
       setSearchPlateInput(matchedCar.plateNumber || criteria.plateNumber);
       setSearchPlate(matchedCar.plateNumber || criteria.plateNumber);
       setPage(1);
@@ -301,18 +311,13 @@ const ManageCars = () => {
       try {
         let matchedCar = null;
 
-        // Prefer exact ID lookup — plate search alone can miss due to spacing / pagination.
         if (criteria.carId) {
-          try {
-            const byIdRes = await getCarById(
-              criteria.carId,
-              isKtvUser ? { mine: '1' } : undefined,
-            );
-            if (cancelled) return;
-            if (byIdRes?.data) matchedCar = byIdRes.data;
-          } catch {
-            // Fall through to plate + RO search.
-          }
+          const byIdRes = await getManageCarsList({
+            carId: criteria.carId,
+            ...(isKtvUser ? { mine: '1' } : {}),
+          }).catch(() => null);
+          if (cancelled) return;
+          matchedCar = byIdRes?.data?.cars?.[0];
         }
 
         if (!matchedCar) {
@@ -370,7 +375,7 @@ const ManageCars = () => {
     return () => {
       cancelled = true;
     };
-  }, [searchParams, setSearchParams, isKtvUser]);
+  }, [searchParams, setSearchParams, isKtvUser, toast]);
 
   useEffect(() => {
     if (!highlightCarId) return undefined;
@@ -591,7 +596,10 @@ const ManageCars = () => {
     statusFilter,
     onStatusFilterChange: handleStatusFilterChange,
     searchPlate: searchPlateInput,
-    onSearchPlateChange: setSearchPlateInput,
+    onSearchPlateChange: (value) => {
+      setFocusedCarId('');
+      setSearchPlateInput(value);
+    },
     tableSupervisor,
     onTableSupervisorChange: handleTableSupervisorChange,
     canManage,
