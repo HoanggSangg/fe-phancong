@@ -471,8 +471,7 @@ const AddCar = ({ onSuccess }) => {
       navigate('/cars/manage');
     } catch (error) {
       const { status, data } = error.response || {};
-      if (status === 409 && data?.car?._id
-        && ['DUPLICATE_RO', 'DUPLICATE_PLATE'].includes(data.code)) {
+      if (status === 409 && data?.code === 'DUPLICATE_CAR' && data.car?._id) {
         toast.warning(data.message);
         setHasUnsavedChanges(false, 'add-car');
         openManageCarsForCar(navigate, data.car);
